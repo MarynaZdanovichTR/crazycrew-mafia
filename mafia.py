@@ -294,24 +294,53 @@ def day_phase_callback(call):
     caller_id = call.from_user.id
     target_id = int(call.data.replace("day_kick_", ""))
     
+    # Защита: проверяем, живой ли игрок нажал на кнопку
     if caller_id not in players or not players[caller_id]["alive"]:
         bot.answer_callback_query(call.id, text="👻 Призраки не могут голосовать на суде!", show_alert=True)
         return
+
+    # Проверяем, не голосовал ли этот игрок уже ранее в этот день
+    # Для этого временно переопределим структуру day_votes: будем хранить {кто_проголосовал: за_кого}
+    if caller_id in day_votes:
+        bot.answer_callback_query(call.id, text="⚠️ Вы уже отдали свой голос сегодня!", show_alert=True)
+        return
+
+    # Засчитываем голос игрока
+    day_votes[caller_id] = target_id
+    bot.answer_callback_query(call.id, text=f"👌 Ваш голос против {players[target_id]['name']} принят!")
+
+    # Считаем, сколько всего ЖИВЫХ игроков сейчас в игре
+    total_alive = len([p for p in players.values() if p["alive"]])
+    
+    # Проверяем, все ли живые игроки проголосовали
+    if len(day_votes) >= total_alive:
+        # Убираем кнопки голосования из чата, так как все сделали выбор
+        try:
+            bot.edit_message_reply_markup(chat_id=call.message.chat.id, message_id=call.message.message_id, reply_markup=None)
+        except Exception:
+            pass
+
+        # Подсчитываем, против кого проголосовало больше всего человек
+        from collections import Counter
+        votes_list = list(day_votes.values())
+        most_voted_target = Counter(votes_list).most_common(1)[0][0]
+
+        # Казним игрока, набравшего большинство голосов
+        players[most_voted_target]["alive"] = False
         
-    # В тестовом режиме — первый же клик решает судьбу (кто первый нажал, того и казнили), 
-    # чтобы не собирать голоса часами на бесплатном хостинге!
-    try:
-        bot.edit_message_reply_markup(chat_id=call.message.chat.id, message_id=call.message.message_id, reply_markup=None)
-    except Exception:
-        pass
+        bot.send_message(
+            chat_id=game_chat_id,
+            text=f"⚖️ **РЕШЕНИЕ ГОРОДА ПРИНЯТО!**\n\nБольшинство проголосовало против игрока **{players[most_voted_target]['name']}**. Жители срывают с него маску... Это был: **{players[most_voted_target]['role']}**! 🕵️‍♂️💀",
+            message_thread_id=game_thread_id,
+            parse_mode='Markdown'
+        )
         
-    players[target_id]["alive"] = False
-    bot.send_message(
-        chat_id=game_chat_id,
-        text=f"⚖️ РЕШЕНИЕ ГОРОДА ПРИНЯТО!\n\nБольшинство проголосовало против игрока **{players[target_id]['name']}**.\nЖители срывают с него маску... Это был: **{players[target_id]['role']}**! 🎭",
-        message_thread_id=game_thread_id,
-        parse_mode='Markdown'
-    )
+        # Очищаем словарь голосов для следующего дня
+        day_votes.clear()
+        
+        # СЮДА нужно вставить вызов вашей функции начала НОЧИ, например:
+        # start_night_phase() 
+
     
     time.sleep(2)
     
