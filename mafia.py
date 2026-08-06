@@ -17,6 +17,30 @@ players = {}  # {user_id: {"name": имя, "role": роль, "alive": True}}
 # Минимальное количество участников для старта Мафии
 MIN_PLAYERS = 3  # Для тестов оставим 3, потом для реальной игры поднимем до 4-5
 
+# ================= ПРИНУДИТЕЛЬНАЯ ОСТАНОВКА =================
+@bot.message_handler(commands=['stop'])
+def stop_game(message):
+    global game_active, game_chat_id, game_thread_id, players
+    game_active = False
+    game_chat_id = None
+    game_thread_id = None
+    players.clear()
+    
+    bot_info = bot.get_me()
+    bot_link = f"https://t.me{bot_info.username}"
+    
+    response_text = (
+        "🚨 Игра принудительно остановлена.\n\n"
+        "Все участники удалены, можно начинать сбор заново.\n"
+        f"⚠️ Пожалуйста, убедитесь, что вы нажали 'Старт' в ЛС у бота: {bot_link}"
+    )
+    bot.send_message(
+        chat_id=message.chat.id, 
+        text=response_text, 
+        message_thread_id=message.message_thread_id, 
+        parse_mode='Markdown'
+    )
+
 @bot.message_handler(commands=['mafia'])
 def start_mafia_lobby(message):
     global game_active, game_chat_id, game_thread_id, players
