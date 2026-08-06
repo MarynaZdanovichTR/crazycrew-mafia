@@ -346,3 +346,4 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"Сбой сети Telegram: {e}. Перезапуск через 10 секунд...")
             time.sleep(10)
+#
