@@ -132,12 +132,12 @@ def mafia_lobby_callback(call):
         # 🎲 РАСПРЕДЕЛЕНИЕ РОЛЕЙ
         user_ids = list(players.keys())
         random.shuffle(user_ids)
-        players[user_ids[0]]["role"] = "Мафия"
-        players[user_ids[1]]["role"] = "Комиссар"
-        players[user_ids[2]]["role"] = "Доктор"
-	players[user_ids[3]]["role"] = "Журналист"
-        for i in range(4, len(user_ids)):
-            players[user_ids[i]]["role"] = "Мирный"
+		players[user_ids[0]]["role"] = "Мафия"
+		players[user_ids[1]]["role"] = "Комиссар"
+		players[user_ids[2]]["role"] = "Доктор"
+		players[user_ids[3]]["role"] = "Журналист"
+		for i in range(4, len(user_ids)):
+			players[user_ids[i]]["role"] = "Мирный"
 
         bot.send_message(
             chat_id=game_chat_id,
